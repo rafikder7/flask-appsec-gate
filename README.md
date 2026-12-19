@@ -37,3 +37,4 @@ docker compose down -v
 - Betterleaks runs as `betterleaks fs $(git ls-files)` on tracked PR files, so fixing the secret in a new commit is enough. Scanning `.git` history or old commits would still find the old leaked demo key.
 - The leaked key used in the Red demo is fake/synthetic.
 - Actions are pinned to full commit SHAs and the Trivy action is on a patched release (not a compromised pre-incident tag range).
+- ZAP baseline ignores rule 10035 (HSTS) for this local HTTP demo only. HSTS is not appropriate on plain `http://localhost`; in real HTTPS deployments it should be enabled.
