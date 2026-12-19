@@ -37,9 +37,8 @@ def health():
 def get_user():
     name = request.args.get("name", "")
     conn = get_db()
-    # intentional flaw 2 (demo): SQL injection
-    query = f"SELECT id, name FROM users WHERE name = '{name}'"
-    rows = conn.execute(query).fetchall()
+    query = "SELECT id, name FROM users WHERE name = ?"
+    rows = conn.execute(query, (name,)).fetchall()
     conn.close()
     return jsonify({"results": [dict(r) for r in rows]})
 
