@@ -7,7 +7,10 @@ COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app/ .
-RUN python -c "from app import init_db; init_db()"
+RUN python -c "from app import init_db; init_db()" && \
+    adduser --disabled-password --gecos "" appuser && \
+    chown -R appuser:appuser /app
 
+USER appuser
 EXPOSE 5000
 CMD ["gunicorn", "-b", "0.0.0.0:5000", "app:app"]
