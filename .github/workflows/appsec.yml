@@ -24,7 +24,7 @@ jobs:
           tar -xzf betterleaks.tar.gz betterleaks
           sudo install -m 0755 betterleaks /usr/local/bin/betterleaks
       - name: Scan working tree
-        run: betterleaks fs .
+        run: betterleaks fs $(git ls-files)
 
   codeql:
     name: CodeQL (SAST)
