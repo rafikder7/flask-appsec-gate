@@ -4,9 +4,7 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 DB_PATH = os.environ.get("DB_PATH", "app.db")
-
-# intentional flaw 1 (demo): hardcoded fake secret
-API_KEY = "5KYZdUEo39z3FPrtuX2QbbwGnNP5zTd7yyr2SC1j299sBCnWjss"
+API_KEY = os.environ.get("API_KEY")
 
 
 def get_db():
