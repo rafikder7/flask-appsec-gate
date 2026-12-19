@@ -1,38 +1,39 @@
 # flask-appsec-gate
 
-Small lab to show security checks catching real issues in a pull request, then passing after fixes.
+Small lab showing app security checks on a pull request, plus basic CI supply-chain hardening.
 
-## What this is
-- Flask API + SQLite behind Nginx, running with Docker Compose.
-- GitHub Actions workflow runs 4 scanners on pull requests.
-- Demo flow: vulnerable PR (Red) -> fixes (Green).
+This repo covers two things: common app bugs (secrets, SQL injection, weak container/nginx setup) and a safer GitHub Actions setup after the Trivy GitHub Action compromise (CVE-2026-33634, March 2026). The workflow uses full commit SHAs instead of movable tags, `persist-credentials: false` on checkout, least-privilege permissions, and Dependabot to keep pinned actions updated.
 
-## Scanners
-- Betterleaks: scans for leaked secrets in the working tree (`betterleaks fs .`).
-- CodeQL: Python SAST.
-- Trivy: scans dependencies and the built container image for HIGH/CRITICAL issues.
+## Scanners (4, free)
+- Betterleaks: scans the working tree for secrets.
+- CodeQL: Python static analysis.
+- Trivy: checks dependencies and the built image for HIGH/CRITICAL issues.
 - ZAP by Checkmarx: baseline DAST scan against the running app.
 
-## Intentional flaws (demo)
-1. Fake hardcoded API key in `app/app.py` -> caught by Betterleaks. Fix: read `API_KEY` from environment (`.env.example` provided, `.env` ignored).
-2. SQL query built with string formatting in `/user?name=` -> caught by CodeQL. Fix: parameterized SQLite query.
-3. Outdated `requests` version, container running as root, and missing Nginx security headers -> caught by Trivy / ZAP by Checkmarx. Fix: upgrade dependency, run as non-root, add basic security headers.
+## Demo flaws (before -> after)
+1. Fake hardcoded API key in `app/app.py` -> read `API_KEY` from environment (`.env.example` included, `.env` ignored).
+2. SQL query built with string formatting in `/user?name=` -> parameterized SQLite query (`?`).
+3. Outdated `requests` version, container running as root, missing Nginx security headers -> upgraded dependency, non-root container user, Nginx security headers (`server_tokens off`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Content-Security-Policy`).
 
-## Why actions are SHA-pinned
-GitHub Actions in `.github/workflows/appsec.yml` are pinned to full commit SHAs (not floating tags). Docker base images are pinned by digest. This reduces supply-chain risk if a tag is moved. Example: the Trivy GitHub Action tag compromise (CVE-2026-33634, March 2026) showed why mutable tags should not be trusted blindly.
+## GitHub results note
+On the vulnerable PR, `CodeQL (SAST)` can show green because the analysis/upload job finished, while `Code scanning results / CodeQL` shows red because CodeQL found the SQL injection alert. That is normal GitHub behavior.
+
+## Screenshots
+- Red PR (checks failing): <!-- add screenshot link -->
+- CodeQL inline alert: <!-- add screenshot link -->
+- Green PR (checks passing): <!-- add screenshot link -->
 
 ## Run locally
 ```bash
 cp .env.example .env
-docker compose up --build
+docker compose up -d --build
 curl http://localhost:8080/health
 curl "http://localhost:8080/user?name=alice"
+curl -I http://localhost:8080/health
+docker compose down -v
 ```
 
-## Screenshots
-- Red (PR with flaws): <!-- add screenshot -->
-- Green (after fixes): <!-- add screenshot -->
-
 ## Notes
-- Betterleaks is run on the working tree for PR checks. If you scan full git history, an old leaked secret can still fail later commits; rewriting history is the clean fix in that case.
-- This repo is for learning. The "secret" in the Red demo is fake/synthetic.
+- Betterleaks runs as `betterleaks fs .` on the PR working tree, so fixing the secret in a new commit is enough for the PR check. A full history scan would still find old leaked commits.
+- The leaked key used in the Red demo is fake/synthetic.
+- Actions are pinned to full commit SHAs and the Trivy action is on a patched release (not a compromised pre-incident tag range).
