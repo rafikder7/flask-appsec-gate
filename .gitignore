@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+zap-report.html
+zap-report.json
+zap-report.xml
+report_md.md
